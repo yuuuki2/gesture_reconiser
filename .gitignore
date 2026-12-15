@@ -3,4 +3,8 @@ __pycache__/
 *.pyc
 .idea/
 .vscode/
-data/images/
+
+# Bilder nicht ins Repo (Datenschutz), nur die Ordnerstruktur behalten
+data/images/**
+!data/images/**/
+!data/images/**/.gitkeep
