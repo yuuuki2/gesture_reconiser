@@ -10,7 +10,7 @@ HandLandmarker = mp.tasks.vision.HandLandmarker
 HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
 VisionRunningMode = mp.tasks.vision.RunningMode
 
-MODEL_PATH = Path(__file__).parent / "hand_landmarker.task"
+MODEL_PATH = Path(__file__).parent.parent / "models" / "hand_landmarker.task"
 
 # Pairs of landmark indices that form the hand skeleton
 HAND_CONNECTIONS = [
