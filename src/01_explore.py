@@ -115,8 +115,10 @@ with HandLandmarker.create_from_options(options) as landmarker:
         key = cv2.waitKey(1) & 0xFF
         if key == ord("q"):
             break
-        if key == ord("p") and result.hand_landmarks:
-            print_result(result)
+        if key == ord("p"):
+            print(f"FPS: {fps:.1f} | MediaPipe: {infer_ms:.1f} ms | Haende: {len(result.hand_landmarks)}")
+            if result.hand_landmarks:
+                print_result(result)
 
 cap.release()
 cv2.destroyAllWindows()
