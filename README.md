@@ -13,7 +13,7 @@ pip install -r requirements.txt
 ## Start
 
 ```powershell
-python main.py
+python src/01_explore.py
 ```
 
 Mit `q` beenden. Das Modell `hand_landmarker.task` liegt im Repo.

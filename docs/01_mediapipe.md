@@ -1,6 +1,6 @@
 # ÖGS Übersetzer
 
-## Projekidee
+## Projektidee
 
 > Die Anwendung übersetzt die Österreichische Gebärdensprache (ÖGS) in Text, damit gehörlose
 > Menschen auch mit Personen ohne ÖGS-Kenntnisse kommunizieren können.
@@ -75,13 +75,16 @@ Buchstaben nur beim Daumen unterscheiden.
 Die Koordinaten beziehen sich auf das ganze Bild und nicht auf die Hand.
 Wenn ich die gleiche Geste woanders im Bild oder näher an der Kamera zeige, kommen ganz andere Zahlen heraus.
 Das Modell denkt dann, es ist eine andere Geste.
+Bei unserer Messung war die Hand nah ca. 0,71 breit, weit weg nur 0,14 (5-mal kleiner). Am linken bzw.
+rechten Bildrand war x vom Handgelenk 0,94 bzw. 0,14. Deshalb müssen wir später in `features.py` die
+Position (Handgelenk als Ursprung) und die Größe herausrechnen.
 
 ### 3. Welchen Running Mode verwendest du für die Live-Anwendung, welchen für gespeicherte Bilder? Begründe
 
 Für die Live-Anwendung verwenden wir den Running Mode `VIDEO`, weil MediaPipe sich dabei die
 vorherigen Bilder merkt und dadurch schneller und stabiler ist. Für gespeicherte Bilder verwenden wir `IMAGE`, weil jedes Bild für sich allein steht.
 
-### 4. Wird dein Kamerabild gespiegelt angezeigt? Welche Auswirkung hat das auf die Landmarks bzw.die Händigkeit?
+### 4. Wird dein Kamerabild gespiegelt angezeigt? Welche Auswirkung hat das auf die Landmarks bzw. die Händigkeit?
 
 Ja, damit es sich wie ein Spiegel anfühlt. Wenn MediaPipe das gespiegelte Bild bekommt, sind links
-und rechts vertauscht. Die rechte Hand wird dann als linke erkannt.
+und rechts vertauscht. Die rechte Hand wird dann als linke erkannt. Deshalb bekommt MediaPipe bei uns das Originalbild, nur die Anzeige wird gespiegelt. So stimmt die Händigkeit.
