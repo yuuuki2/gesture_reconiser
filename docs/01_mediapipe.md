@@ -78,8 +78,8 @@ Das Modell denkt dann, es ist eine andere Geste.
 
 ### 3. Welchen Running Mode verwendest du für die Live-Anwendung, welchen für gespeicherte Bilder? Begründe
 
-Wir verwende die Live-Anwendung, weil eil MediaPipe sich dabei die vorherigen Bilder merkt und so schneller
-und stabiler ist. Für gespeicherte Bilder verwenden wir `IMAGE`, weil jedes Bild für sich allein steht.
+Für die Live-Anwendung verwenden wir den Running Mode `VIDEO`, weil MediaPipe sich dabei die
+vorherigen Bilder merkt und dadurch schneller und stabiler ist. Für gespeicherte Bilder verwenden wir `IMAGE`, weil jedes Bild für sich allein steht.
 
 ### 4. Wird dein Kamerabild gespiegelt angezeigt? Welche Auswirkung hat das auf die Landmarks bzw.die Händigkeit?
 
