@@ -1,5 +1,4 @@
 import time
-import threading
 from pathlib import Path
 
 import cv2
@@ -22,60 +21,102 @@ HAND_CONNECTIONS = [
     (0, 17),                                 # palm base
 ]
 
-latest_result = None
-lock = threading.Lock()
+
+def print_result(result):
+    """Struktur von result einmal ausgeben (Skriptum 2.2 / 2.3)."""
+    print("\n===== Struktur von result =====")
+    print("Anzahl Haende:", len(result.hand_landmarks))
+    for i, hand in enumerate(result.hand_landmarks):
+        side = result.handedness[i][0]
+        print(f"Hand {i}: {side.category_name} (Score {side.score:.2f})")
+        print(f"  Anzahl Landmarks: {len(hand)}")
+        print(f"  Attribute pro Landmark: x, y, z")
+        xs = [lm.x for lm in hand]
+        ys = [lm.y for lm in hand]
+        zs = [lm.z for lm in hand]
+        print(f"  x: {min(xs):.3f} .. {max(xs):.3f}  (normalisiert auf Bildbreite)")
+        print(f"  y: {min(ys):.3f} .. {max(ys):.3f}  (normalisiert auf Bildhoehe)")
+        print(f"  z: {min(zs):+.3f} .. {max(zs):+.3f}  (relative Tiefe zum Handgelenk)")
+        print(f"  Landmark 0 (Handgelenk): {hand[0]}")
+    print("================================\n")
 
 
-def on_result(result, output_image: mp.Image, timestamp_ms: int):
-    global latest_result
-    with lock:
-        latest_result = result
-
-
+# VIDEO-Modus: synchron, Ergebnis kommt direkt zurueck -> Inferenzzeit messbar
 options = HandLandmarkerOptions(
     base_options=BaseOptions(model_asset_path=str(MODEL_PATH)),
-    running_mode=VisionRunningMode.LIVE_STREAM,
+    running_mode=VisionRunningMode.VIDEO,
     num_hands=2,
-    result_callback=on_result,
 )
 
 cap = cv2.VideoCapture(0)
 if not cap.isOpened():
     raise RuntimeError("Webcam could not be opened")
 
-start = time.monotonic()
+printed = False
+prev_time = time.perf_counter()
+fps = 0.0
+infer_ms = 0.0
 
 with HandLandmarker.create_from_options(options) as landmarker:
     while True:
         ok, frame_bgr = cap.read()
         if not ok:
             break
-        frame_bgr = cv2.flip(frame_bgr, 1)
 
+        # MediaPipe bekommt das ORIGINALBILD (nicht gespiegelt), in RGB
         rgb_frame = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-        timestamp_ms = int((time.monotonic() - start) * 1000)
-        landmarker.detect_async(mp_image, timestamp_ms)
 
-        with lock:
-            result = latest_result
-        if result:
-            h, w = frame_bgr.shape[:2]
-            for hand in result.hand_landmarks:
-                points = [(int(lm.x * w), int(lm.y * h)) for lm in hand]
+        # Inferenzzeit messen
+        t0 = time.perf_counter()
+        result = landmarker.detect_for_video(mp_image, int(time.monotonic() * 1000))
+        infer_ms = (time.perf_counter() - t0) * 1000
 
-                for a, b in HAND_CONNECTIONS:
-                    cv2.line(frame_bgr, points[a], points[b], (255, 255, 255), 2)
+        # FPS messen
+        now = time.perf_counter()
+        fps = 1.0 / (now - prev_time)
+        prev_time = now
 
-                for p in points:
-                    cv2.circle(frame_bgr, p, 4, (0, 255, 0), -1)
+        # Struktur von result einmal ausgeben (Taste p: nochmal)
+        if result.hand_landmarks and not printed:
+            print_result(result)
+            printed = True
 
-            cv2.putText(frame_bgr, f"Hands: {len(result.hand_landmarks)}", (10, 30),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+        # NUR die Anzeige spiegeln
+        display = cv2.flip(frame_bgr, 1)
+        h, w = display.shape[:2]
 
-        cv2.imshow("Gesture Recogniser", frame_bgr)
-        if cv2.waitKey(1) & 0xFF == ord("q"):
+        for i, hand in enumerate(result.hand_landmarks):
+            # x mitspiegeln, damit die Punkte auf der gespiegelten Anzeige passen
+            points = [(int((1 - lm.x) * w), int(lm.y * h)) for lm in hand]
+
+            for a, b in HAND_CONNECTIONS:
+                cv2.line(display, points[a], points[b], (255, 255, 255), 2)
+
+            # Punkte mit Index beschriften
+            for idx, p in enumerate(points):
+                cv2.circle(display, p, 4, (0, 255, 0), -1)
+                cv2.putText(display, str(idx), (p[0] + 6, p[1] - 6),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 255), 1)
+
+            # Haendigkeit beim Handgelenk anzeigen
+            side = result.handedness[i][0].category_name
+            cv2.putText(display, side, (points[0][0] - 20, points[0][1] + 25),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
+
+        cv2.putText(display, f"Hands: {len(result.hand_landmarks)}", (10, 30),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        cv2.putText(display, f"FPS: {fps:.1f}", (10, 60),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+        cv2.putText(display, f"MediaPipe: {infer_ms:.1f} ms", (10, 90),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+
+        cv2.imshow("Gesture Recogniser", display)
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord("q"):
             break
+        if key == ord("p") and result.hand_landmarks:
+            print_result(result)
 
 cap.release()
 cv2.destroyAllWindows()

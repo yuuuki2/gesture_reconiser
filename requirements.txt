@@ -1,2 +1,5 @@
-mediapipe
-opencv-python
+# mediapipe >= 1.x wird unter Windows von Smart App Control blockiert (libmediapipe.dll unsigniert)
+mediapipe==0.10.21
+# mediapipe 0.10.21 bringt opencv-contrib-python mit -> nicht zusaetzlich opencv-python installieren
+opencv-contrib-python==4.11.0.86
+numpy==1.26.4
